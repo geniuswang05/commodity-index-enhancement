@@ -1,10 +1,10 @@
 # Nanhua Commodity Index Enhancement
 
-A long-only futures strategy that tilts the weights of 20 index constituents using carry, risk-adjusted trend and negative skewness. From June 3, 2019 through December 31, 2024, the strategy returned **16.39% annualized** after fees, compared with **9.94%** for the replicated benchmark.
+I use a long-only futures portfolio to tilt the weights of 20 index constituents using carry, risk-adjusted trend and negative skewness. From June 3, 2019 through December 31, 2024, the strategy returned **16.39% annualized** after fees, compared with **9.94%** for the replicated benchmark.
 
-[Research report](CTA_Strategy_Report.pdf) · [Strategy notebook](CTA_Notebooks/Q3_Index_Enhancement.ipynb) · [Daily returns](CTA_Notebooks/outputs/Q3/daily_nav.csv)
+[Portfolio research](notebooks/portfolio_enhancement.ipynb) · [Benchmark replication](notebooks/benchmark_replication.ipynb) · [Daily returns](results/portfolio/daily_nav.csv)
 
-![Growth of one unit of capital after fees. The enhanced portfolio ends at 2.265 and the replicated benchmark at 1.666.](CTA_Notebooks/outputs/Q3/figures/01_net_asset_value.png)
+![Growth of one unit of capital after fees. The enhanced portfolio ends at 2.265 and the replicated benchmark at 1.666.](results/portfolio/figures/net_asset_value.svg)
 
 ## Performance
 
@@ -18,7 +18,7 @@ A long-only futures strategy that tilts the weights of 20 index constituents usi
 
 The annualized return spread was **6.45 percentage points**, with **6.28% tracking error**, a **0.969 information ratio** and a **−6.84% maximum relative drawdown**. Sharpe uses a zero cash rate. The information ratio uses daily arithmetic active returns, while the annualized return spread compares compound growth rates.
 
-![Rolling 252-day Sharpe ratios and risk-adjusted performance](CTA_Notebooks/outputs/Q3/figures/08_sharpe.png)
+![Rolling 252-day Sharpe ratios and risk-adjusted performance](results/portfolio/figures/08_sharpe.png)
 
 ## Factor diagnostics
 
@@ -31,18 +31,27 @@ Each trading day, the model ranks the current constituents and averages the thre
 | Negative skewness | 0.0839 | 0.0781 | 0.306 | 63.6% |
 | **Equal-weight composite** | **0.0709** | **0.0729** | **0.259** | **62.2%** |
 
-![Rolling 60-session mean Rank IC by signal](CTA_Notebooks/outputs/Q3/figures/06_rolling_ic.png)
+![Rolling 60-session mean Rank IC by signal](results/portfolio/figures/06_rolling_ic.png)
 
 **Stability matters.** Composite Rank IC fell from 0.216 in 2020 to −0.007 in 2024. Excluding 2020 from the daily return series reduced the annualized return spread to 2.55 percentage points. The signal windows overlap, so Rank ICIR is unannualized. Parameter comparisons share the same sample, with no independent holdout.
 
-## Reproduce the backtest
+## Portfolio construction
 
-Use Python 3.13 and install the dependencies with `python -m pip install -r requirements.txt`. Open the original notebooks in a Jupyter-compatible editor and run them in order, keeping [Data](Data/) alongside [CTA_Notebooks](CTA_Notebooks/).
+I select the main contract using prior closing open interest and combine three cross-sectional ranks with equal weights. The optimizer trades off expected active returns against covariance risk and turnover. Each constituent has a 25% cap.
 
-1. [Continuous futures](CTA_Notebooks/Q1_Main_Contracts.ipynb) selects contracts by prior closing open interest and links the old and new contracts at the roll open.
-2. [Index replication](CTA_Notebooks/Q2_Index_Replication.ipynb) measures tracking error against the reference index and constructs the after-fee benchmark.
-3. [Portfolio enhancement](CTA_Notebooks/Q3_Index_Enhancement.ipynb) optimizes active weights with covariance and turnover penalties. Four staggered sleeves refresh every 20 sessions, five sessions apart. A 120-session trend filter reduces exposure to weak constituents.
+Four sleeves each refresh every 20 sessions, staggered five sessions apart. A 120-session trend filter halves allocations to weak constituents before normalization. Across five rebalance offsets, the filter adds just 9 basis points of average annualized return and reduces average information ratio from 1.005 to 0.905.
 
 Both portfolios restore target weights at the open and pay 5 basis points per traded side, including both legs of a roll. The simulation assumes fractional positions and fills at quoted opens, without slippage or market impact.
 
-[Annual results](CTA_Notebooks/outputs/Q3/annual_metrics.csv) · [Factor statistics](CTA_Notebooks/outputs/Q3/factor_ic.csv) · [Stress tests](CTA_Notebooks/outputs/Q3/stress.csv) · [Contract weights](CTA_Notebooks/outputs/Q3/contract_weights.csv)
+## Explore the research
+
+| Notebook | Research question | Supporting results |
+| --- | --- | --- |
+| [Portfolio enhancement](notebooks/portfolio_enhancement.ipynb) | Which signals improve performance after constraints and costs? | [Factor ablations](results/portfolio/ablation_mean.csv) · [Stress tests](results/portfolio/stress.csv) |
+| [Benchmark replication](notebooks/benchmark_replication.ipynb) | How much tracking error can alternative roll schedules explain? | [Tracking chart](results/benchmark/tracking.png) · [Roll comparison](results/benchmark/diagnostics/roll_te.csv) |
+
+## Reproduce the backtest
+
+Use Python 3.13 and install dependencies with `python -m pip install -r requirements.txt`. Open either notebook in a Jupyter-compatible editor and run all cells. Each reads the included [market data](Data/) independently and generates tables and charts under [results](results/). Use the repository root or the notebooks folder as the working directory. The README wealth chart is a static rendering of the daily returns file.
+
+[Annual results](results/portfolio/annual_metrics.csv) · [Factor statistics](results/portfolio/factor_ic.csv) · [Stress tests](results/portfolio/stress.csv) · [Contract weights](results/portfolio/contract_weights.csv)
